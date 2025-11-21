@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eisenhower Typewriter Final Realistic</title>
+    <style>
+        /* --- 全局设置 --- */
+        :root {
+            --bg-wood: #d6c6b0;
+            --body-color: #343a46; 
+            --body-shadow: #22262e;
+            --accent-red: #e62e2e;
+            --accent-red-dark: #b01e1e;
+            --key-top: #f5f5f5;
+            --key-side: #bdc3c7;
+            --key-text: #333;
+            --screen-bg: #0a0a0a;
+            --screen-green: #39ff14;
+            --axis-color: rgba(60, 50, 40, 0.3); 
+            --label-color: #4a3b2a;
+            /* 新增金属质感颜色 */
+            --metal-light: #ecf0f1;
+            --metal-mid: #bdc3c7;
+            --metal-dark: #7f8c8d;
+            --metal-shadow: #546e7a;
+        }
+
+        @font-face {
+            font-family: 'PixelFont';
+            src: url('https://fonts.gstatic.com/s/vt323/v17/pxiKyp0ihIEF2isfFPA.woff2') format('woff2');
+            font-display: swap;
+        }
+
+        * { box-sizing: border-box; }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            overflow: hidden;
+            font-family: "PixelFont", "Microsoft YaHei", "PingFang SC", monospace, sans-serif;
+            background-color: var(--bg-wood);
+            background-image: 
+                linear-gradient(90deg, transparent 50%, rgba(255,255,255,.2) 50%),
+                linear-gradient(transparent 50%, rgba(0,0,0,.05) 50%);
+            background-size: 4px 4px;
+            user-select: none;
+        }
+
+        #app {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            position: relative;
+        }
+
+        /* --- 四象限背景区域 --- */
+        #note-board {
+            flex-grow: 1;
+            position: relative;
+            width: 100%;
+            overflow: hidden; 
+            z-index: 1;
+        }
+
+        /* 十字坐标轴 - 避让文字 */
+        .axis-x, .axis-y {
+            position: absolute;
+            background-color: var(--axis-color);
+            pointer-events: none;
+            z-index: 0;
+            box-shadow: 0 1px 2px rgba(255,255,255,0.3);
+        }
+        .axis-x { top: 50%; left: 120px; right: 120px; height: 4px; border-radius: 2px; }
+        .axis-y { left: 50%; top: 80px; bottom: 80px; width: 4px; border-radius: 2px; }
+
+        /* 象限标签 */
+        .quadrant-label {
+            position: absolute;
+            font-size: 2.2rem; 
+            font-weight: 900;
+            color: var(--label-color);
+            letter-spacing: 6px;
+            pointer-events: none;
+            z-index: 1; 
+            text-shadow: 1px 1px 0 rgba(255,255,255,0.4); 
+            font-family: "Courier New", "Kaiti SC", "STKaiti", serif; 
+            opacity: 0.9; 
+            mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='50'><filter id='noise'><feTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.6'/></svg>");
+        }
+        .label-top { top: 20px; left: 50%; transform: translateX(-50%); } 
+        .label-left { top: 50%; left: 20px; transform: translateY(-50%) rotate(-90deg); } 
+        .label-bottom { bottom: 20px; left: 50%; transform: translateX(-50%); } 
+        .label-right { top: 50%; right: 20px; transform: translateY(-50%) rotate(90deg); } 
+
+
+        /* --- 【核心升级】拟物金属垃圾桶 --- */
+        #trash-can {
+            position: absolute;
+            bottom: 30px;
+            right: 30px;
+            width: 70px;
+            height: 80px;
+            z-index: 20; 
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.27);
+        }
+
+        /* 1. 内部废纸填充物 */
+        .trash-contents {
+            position: absolute;
+            bottom: 4px; left: 6px; right: 6px;
+            height: 0;
+            background: #dcdde1;
+            background-image: 
+                radial-gradient(circle at 20% 30%, #bdc3c7 10%, transparent 15%),
+                radial-gradient(circle at 80% 70%, #95a5a6 10%, transparent 15%),
+                radial-gradient(circle at 50% 50%, #ecf0f1 20%, transparent 25%);
+            background-size: 20px 20px;
+            border-radius: 0 0 10px 10px;
+            z-index: 1;
+            transition: height 0.5s ease-out;
+            opacity: 0.9;
+            box-shadow: inset 0 -2px 5px rgba(0,0,0,0.2);
+        }
+
+        /* 2. 铁丝网桶身 - 【质感升级】 */
+        .trash-body {
+            position: absolute;
+            bottom: 0; left: 4px; width: 62px; height: 72px;
+            /* 铁网纹理 */
+            background-image: 
+                linear-gradient(0deg, rgba(84, 110, 122, 0.5) 2px, transparent 2px),
+                linear-gradient(90deg, rgba(84, 110, 122, 0.5) 2px, transparent 2px);
+            background-size: 8px 8px;
+            
+            /* 厚重的金属边框框架 */
+            border: 3px solid var(--metal-dark);
+            border-top: none;
+            border-bottom: 5px solid var(--metal-shadow); /* 更厚的底座 */
+            border-radius: 0 0 12px 12px;
+            
+            /* 【核心】强烈的拟物光影体积感 */
+            box-shadow: 
+                /* 外部投影 */
+                0 8px 15px rgba(0,0,0,0.4),
+                /* 内部深邃阴影，塑造圆柱体内部 */
+                inset 0 5px 10px rgba(0,0,0,0.3), /* 顶部内阴影 */
+                inset 8px 0 15px rgba(0,0,0,0.2), /* 左侧内壁阴影 */
+                inset -8px 0 15px rgba(0,0,0,0.2), /* 右侧内壁阴影 */
+                inset 0 -5px 10px rgba(0,0,0,0.1); /*底部内阴影*/
+
+            z-index: 5;
+        }
+        
+        /* 3. 桶口金属圈 - 【质感升级】 */
+        .trash-lid {
+            position: absolute;
+            top: -2px; left: 0; width: 70px; height: 16px;
+            /* 金属反射渐变 */
+            background: linear-gradient(to bottom, var(--metal-light), var(--metal-mid) 50%, var(--metal-dark));
+            border-radius: 50%;
+            /* 立体金属环效果 */
+            box-shadow: 
+                0 1px 1px rgba(255,255,255,0.8) inset, /* 顶部高光 */
+                0 -2px 2px rgba(0,0,0,0.3) inset, /* 底部内收阴影 */
+                0 2px 4px rgba(0,0,0,0.4); /* 外部投影 */
+            z-index: 6;
+            border: 1px solid var(--metal-shadow);
+        }
+        
+        /* 桶口黑洞 */
+        .trash-lid::after {
+            content: '';
+            position: absolute;
+            top: 3px; left: 4px; right: 4px; bottom: 2px;
+            background: #2c3e50;
+            border-radius: 50%;
+            /* 黑洞边缘的锐利阴影 */
+            box-shadow: inset 0 3px 5px rgba(0,0,0,1);
+        }
+
+        /* 状态：有垃圾 */
+        #trash-can.full .trash-contents {
+            height: 60px;
+        }
+
+        /* 状态：激活 (拖拽悬停) - 增强浮起和阴影 */
+        #trash-can.active { transform: scale(1.15) translateY(-12px); }
+        #trash-can.active .trash-body { 
+            box-shadow: 
+                0 25px 25px rgba(0,0,0,0.5), /* 浮起的大投影 */
+                inset 0 5px 10px rgba(0,0,0,0.3), 
+                inset 8px 0 15px rgba(0,0,0,0.2), 
+                inset -8px 0 15px rgba(0,0,0,0.2);
+        }
+        #trash-can.active .trash-lid::after { background: #c0392b; transition: background 0.3s; box-shadow: inset 0 0 10px rgba(0,0,0,0.8); }
+
+
+        /* --- 打字机容器 --- */
+        #typewriter-wrapper {
+            flex-shrink: 0;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            padding-bottom: 40px;
+            position: relative;
+            z-index: 100;
+            pointer-events: none;
+        }
+
+        .chassis {
+            pointer-events: auto;
+            position: relative;
+            width: 680px;
+            max-width: 95%;
+            background-color: var(--body-color);
+            border-radius: 20px;
+            padding: 40px 30px 20px 30px;
+            box-shadow: 0 -1px 2px rgba(255,255,255,0.1) inset, 0 10px 30px rgba(0,0,0,0.5), 0 20px 0 var(--body-shadow);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .chassis::after {
+            content: '';
+            position: absolute;
+            bottom: -12px; left: 0; right: 0; height: 18px;
+            background: var(--accent-red);
+            border-radius: 0 0 20px 20px;
+            box-shadow: 0 4px 0 var(--accent-red-dark);
+        }
+
+        /* 装饰细节 */
+        .vents { position: absolute; top: 15px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; }
+        .vent { width: 40px; height: 6px; background: rgba(0,0,0,0.4); border-radius: 3px; box-shadow: 0 1px 0 rgba(255,255,255,0.1); }
+        .screw { position: absolute; width: 12px; height: 12px; background: #222; border-radius: 50%; box-shadow: 0 1px 0 rgba(255,255,255,0.2); }
+        .screw::before { content: ''; position: absolute; top: 50%; left: 50%; width: 8px; height: 2px; background: #444; transform: translate(-50%, -50%) rotate(45deg); }
+        .screw.tl { top: 15px; left: 15px; } .screw.tr { top: 15px; right: 15px; }
+        .screw.bl { bottom: 25px; left: 15px; } .screw.br { bottom: 25px; right: 15px; }
+        .knob { position: absolute; top: 100px; width: 25px; height: 60px; background: linear-gradient(to right, #2c3e50, #555, #2c3e50); border-radius: 4px; box-shadow: -2px 0 5px rgba(0,0,0,0.5); }
+        .knob.left { left: -20px; border-radius: 8px 0 0 8px; }
+        .knob.right { right: -20px; border-radius: 0 8px 8px 0; box-shadow: 2px 0 5px rgba(0,0,0,0.5); }
+        .knob::after { content: ''; position: absolute; top: 5px; bottom: 5px; left: 4px; right: 4px; background: repeating-linear-gradient(to bottom, transparent, transparent 4px, rgba(0,0,0,0.5) 5px); }
+
+        /* 屏幕 */
+        .screen-bezel { width: 90%; background: #222; padding: 4px; border-radius: 10px; box-shadow: 0 1px 0 rgba(255,255,255,0.1); margin-bottom: 25px; margin-top: 10px; }
+        .preview-screen { background-color: var(--screen-bg); height: 90px; border-radius: 6px; position: relative; overflow: hidden; box-shadow: inset 0 0 15px rgba(0,0,0,1); border: 1px solid #333; display: flex; align-items: center; padding: 0 20px; }
+        .preview-screen::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 40%; background: linear-gradient(to bottom, rgba(255,255,255,0.08), transparent); pointer-events: none; }
+        .screen-content { 
+            font-family: 'PixelFont', "Microsoft YaHei", "SimHei", monospace; 
+            color: var(--screen-green); 
+            font-size: 32px; 
+            white-space: pre; 
+            overflow: hidden; 
+            text-shadow: 0 0 5px rgba(57, 255, 20, 0.6); 
+            width: 100%; 
+        }
+
+        /* 键盘 */
+        .keyboard { display: flex; flex-direction: column; gap: 12px; padding: 10px; background: rgba(0,0,0,0.2); border-radius: 12px; box-shadow: inset 0 2px 5px rgba(0,0,0,0.3); }
+        .key-row { display: flex; justify-content: center; gap: 10px; }
+        .key { width: 46px; height: 42px; background: var(--key-top); border-radius: 8px; color: var(--key-text); font-weight: bold; font-size: 16px; display: flex; justify-content: center; align-items: center; cursor: pointer; position: relative; transition: transform 0.05s, box-shadow 0.05s; box-shadow: 0 5px 0 var(--key-side), 0 8px 5px rgba(0,0,0,0.3); }
+        .key::after { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; border-radius: 8px; background: linear-gradient(to bottom, rgba(255,255,255,0.8), rgba(255,255,255,0)); }
+        .key:active, .key.active { transform: translateY(5px); box-shadow: 0 0 0 var(--key-side), inset 0 2px 5px rgba(0,0,0,0.1); background-color: #e0e0e0; }
+        .key.space { width: 200px; }
+        .key.enter { background-color: var(--accent-red); color: white; box-shadow: 0 5px 0 var(--accent-red-dark), 0 8px 5px rgba(0,0,0,0.3); }
+        .key.enter::after { background: linear-gradient(to bottom, rgba(255,255,255,0.4), transparent); }
+        .key.enter:active, .key.enter.active { background-color: #d12b2b; box-shadow: 0 0 0 var(--accent-red-dark), inset 0 2px 5px rgba(0,0,0,0.2); }
+
+        #hidden-input { position: absolute; opacity: 0; top: 0; left: 0; height: 1px; width: 1px; user-select: auto; }
+
+        /* --- 便签与拖拽 --- */
+        .note {
+            position: absolute;
+            background-color: #fdfbf7;
+            width: 180px;
+            padding: 25px 15px 15px 15px;
+            box-shadow: 2px 4px 10px rgba(0,0,0,0.2);
+            font-family: "Courier New", "Kaiti SC", "STKaiti", serif;
+            font-weight: bold;
+            font-size: 18px;
+            line-height: 1.4;
+            color: #222;
+            word-break: break-all;
+            z-index: 10; 
+            background-image: linear-gradient(#fdfbf7 98%, #e8e8e8 100%); 
+            background-size: 100% 24px;
+            cursor: grab; 
+            transition: box-shadow 0.2s, transform 0.2s; 
+        }
+
+        .note.dragging {
+            cursor: grabbing;
+            z-index: 999 !important; 
+            box-shadow: 15px 30px 40px rgba(0,0,0,0.4); /* 拖拽时更强的阴影 */
+            transform: rotate(0deg) scale(1.08) !important; 
+            transition: none; 
+        }
+
+        /* 钉子 */
+        .pin {
+            position: absolute;
+            top: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 16px;
+            height: 16px;
+            background: radial-gradient(circle at 30% 30%, #ff5f5f, #c0392b);
+            border-radius: 50%;
+            box-shadow: 1px 2px 4px rgba(0,0,0,0.4);
+            cursor: pointer; 
+            z-index: 11;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .note.dragging .pin {
+            transform: translate(-50%, -20px) scale(1.2); 
+            box-shadow: 4px 20px 15px rgba(0,0,0,0.3); 
+        }
+        
+        .note.deleted {
+            transition: transform 0.3s ease-in, opacity 0.3s ease-in;
+            transform: scale(0.1) !important;
+            opacity: 0;
+            pointer-events: none;
+        }
+        
+        .note.falling {
+            transition: transform 0.6s ease-in, opacity 0.6s ease-in;
+            transform: translateY(100vh) rotate(20deg) !important;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        @media (max-width: 700px) {
+            .chassis { width: 100%; padding: 20px 10px; }
+            .key { width: 34px; height: 38px; font-size: 12px; }
+            .key.space { width: 120px; }
+            .knob { display: none; }
+            .preview-screen { height: 60px; }
+            .screen-content { font-size: 24px; }
+            .quadrant-label { font-size: 1.5rem; }
+            #hidden-input { bottom: 0; top: auto; } 
+            
+            #trash-can { width: 50px; height: 60px; bottom: 10px; right: 10px; }
+            .trash-body { width: 44px; height: 54px; left: 3px; border-width: 2px; border-bottom-width: 3px; }
+            .trash-lid { width: 50px; height: 14px; top: -1px; }
+            #trash-can.full .trash-contents { height: 40px; }
+            .trash-contents { bottom: 3px; left: 5px; right: 5px; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <div id="note-board">
+        <div class="axis-x"></div>
+        <div class="axis-y"></div>
+        
+        <div class="quadrant-label label-top">重要</div>
+        <div class="quadrant-label label-left">不紧急</div>
+        <div class="quadrant-label label-bottom">不重要</div>
+        <div class="quadrant-label label-right">紧急</div>
+
+        <div id="trash-can">
+            <div class="trash-contents"></div>
+            <div class="trash-lid"></div>
+            <div class="trash-body"></div>
+        </div>
+    </div>
+
+    <div id="typewriter-wrapper">
+        <div class="chassis">
+            <div class="vents"><div class="vent"></div><div class="vent"></div></div>
+            <div class="screw tl"></div><div class="screw tr"></div>
+            <div class="screw bl"></div><div class="screw br"></div>
+            <div class="knob left"></div><div class="knob right"></div>
+
+            <div class="screen-bezel">
+                <div class="preview-screen">
+                    <div class="screen-content" id="screen-text">_</div>
+                </div>
+            </div>
+
+            <textarea id="hidden-input"></textarea>
+
+            <div class="keyboard" id="keyboard">
+                <div class="key-row">
+                    <div class="key" data-key="q">Q</div><div class="key" data-key="w">W</div><div class="key" data-key="e">E</div><div class="key" data-key="r">R</div><div class="key" data-key="t">T</div><div class="key" data-key="y">Y</div><div class="key" data-key="u">U</div><div class="key" data-key="i">I</div><div class="key" data-key="o">O</div><div class="key" data-key="p">P</div>
+                </div>
+                <div class="key-row">
+                    <div class="key" data-key="a">A</div><div class="key" data-key="s">S</div><div class="key" data-key="d">D</div><div class="key" data-key="f">F</div><div class="key" data-key="g">G</div><div class="key" data-key="h">H</div><div class="key" data-key="j">J</div><div class="key" data-key="k">K</div><div class="key" data-key="l">L</div>
+                </div>
+                <div class="key-row">
+                    <div class="key" data-key="z">Z</div><div class="key" data-key="x">X</div><div class="key" data-key="c">C</div><div class="key" data-key="v">V</div><div class="key" data-key="b">B</div><div class="key" data-key="n">N</div><div class="key" data-key="m">M</div><div class="key" data-key="Backspace" style="font-size: 20px;">←</div>
+                </div>
+                <div class="key-row">
+                    <div class="key space" data-key=" ">SPACE</div>
+                    <div class="key enter" data-key="Enter" id="enter-key">钉住</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const hiddenInput = document.getElementById('hidden-input');
+        const screenText = document.getElementById('screen-text');
+        const keyboard = document.getElementById('keyboard');
+        const noteBoard = document.getElementById('note-board');
+        const trashCan = document.getElementById('trash-can');
+
+        // --- 输入焦点管理 ---
+        function focusInput() { 
+            hiddenInput.focus({preventScroll: true}); 
+        }
+        
+        document.addEventListener('mousedown', (e) => {
+            if (!e.target.closest('.note') && !e.target.closest('#trash-can') && e.target !== hiddenInput) {
+                setTimeout(focusInput, 10);
+            }
+        });
+        focusInput();
+
+        // --- 屏幕逻辑 ---
+        function updateScreen() {
+            const val = hiddenInput.value;
+            screenText.textContent = val + (Math.random() > 0.5 ? "_" : ""); 
+            screenText.scrollLeft = screenText.scrollWidth;
+        }
+        setInterval(() => {
+            const val = screenText.textContent;
+            screenText.textContent = val.endsWith('_') ? val.slice(0, -1) : val + '_';
+        }, 500);
+
+        hiddenInput.addEventListener('input', updateScreen);
+        hiddenInput.addEventListener('compositionend', updateScreen);
+
+        // --- 键盘逻辑 ---
+        function handleKeyHighlight(key, isActive) {
+            const el = Array.from(document.querySelectorAll('.key')).find(k => k.dataset.key.toLowerCase() === key.toLowerCase());
+            if (el) isActive ? el.classList.add('active') : el.classList.remove('active');
+        }
+        hiddenInput.addEventListener('keydown', (e) => {
+            handleKeyHighlight(e.key, true);
+            if (e.key === 'Enter') { e.preventDefault(); submitNote(); }
+        });
+        hiddenInput.addEventListener('keyup', (e) => handleKeyHighlight(e.key, false));
+
+        keyboard.addEventListener('mousedown', (e) => {
+            const keyEl = e.target.closest('.key');
+            if (!keyEl) return;
+            e.preventDefault(); 
+            keyEl.classList.add('active');
+            setTimeout(() => keyEl.classList.remove('active'), 150);
+            const keyVal = keyEl.dataset.key;
+            if (keyVal === 'Enter') submitNote();
+            else if (keyVal === 'Backspace') { hiddenInput.value = hiddenInput.value.slice(0, -1); updateScreen(); }
+            else { hiddenInput.value += keyVal; updateScreen(); }
+        });
+
+        // --- 便签逻辑 ---
+        function submitNote() {
+            const text = hiddenInput.value.trim();
+            if (!text) return;
+            createNote(text);
+            hiddenInput.value = '';
+            updateScreen();
+        }
+
+        function createNote(text) {
+            const note = document.createElement('div');
+            note.classList.add('note');
+            
+            const boardW = noteBoard.offsetWidth;
+            const boardH = noteBoard.offsetHeight;
+
+            const left = (boardW * 0.6) + (Math.random() * (boardW * 0.2));
+            const top = (boardH * 0.1) + (Math.random() * (boardH * 0.3));
+            const rotate = (Math.random() * 10 - 5).toFixed(1);
+
+            note.style.left = left + 'px';
+            note.style.top = top + 'px';
+            note.style.transform = `rotate(${rotate}deg)`;
+            note.dataset.rotation = rotate; 
+            
+            note.textContent = text;
+
+            const pin = document.createElement('div');
+            pin.classList.add('pin');
+            
+            makeDraggable(note, pin);
+
+            note.appendChild(pin);
+            noteBoard.appendChild(note);
+        }
+
+        function makeDraggable(note, pin) {
+            let isDragging = false;
+            let startX, startY, initialLeft, initialTop;
+            let hasMoved = false; 
+
+            const onMouseDown = (e) => {
+                if (e.button !== 0) return; 
+                isDragging = true;
+                hasMoved = false; 
+                
+                startX = e.clientX;
+                startY = e.clientY;
+                initialLeft = note.offsetLeft;
+                initialTop = note.offsetTop;
+
+                note.classList.add('dragging');
+                
+                document.addEventListener('mousemove', onMouseMove);
+                document.addEventListener('mouseup', onMouseUp);
+            };
+
+            const onMouseMove = (e) => {
+                if (!isDragging) return;
+                const dx = e.clientX - startX;
+                const dy = e.clientY - startY;
+                if (Math.abs(dx) > 2 || Math.abs(dy) > 2) hasMoved = true;
+
+                let newLeft = initialLeft + dx;
+                let newTop = initialTop + dy;
+
+                const boardRect = noteBoard.getBoundingClientRect();
+                if(newLeft < -50) newLeft = -50;
+                if(newTop < -50) newTop = -50;
+                if(newLeft > boardRect.width - 50) newLeft = boardRect.width - 50;
+                if(newTop > boardRect.height - 50) newTop = boardRect.height - 50;
+
+                note.style.left = `${newLeft}px`;
+                note.style.top = `${newTop}px`;
+
+                checkTrashCollision(note);
+            };
+
+            const onMouseUp = (e) => {
+                isDragging = false;
+                note.classList.remove('dragging');
+                
+                if (isOverTrash(note)) {
+                    deleteNote(note);
+                    trashCan.classList.remove('active'); 
+                } else {
+                    const originalRotation = note.dataset.rotation;
+                    note.style.transform = `rotate(${originalRotation}deg)`;
+                    
+                    if (e.target === pin && !hasMoved) {
+                        dropNote(note); 
+                    }
+                }
+
+                document.removeEventListener('mousemove', onMouseMove);
+                document.removeEventListener('mouseup', onMouseUp);
+                focusInput();
+            };
+
+            note.addEventListener('mousedown', onMouseDown);
+        }
+
+        // --- 垃圾桶相关逻辑 ---
+
+        function isOverTrash(note) {
+            const noteRect = note.getBoundingClientRect();
+            const trashRect = trashCan.getBoundingClientRect();
+            // 扩大碰撞区域，让体验更好
+            const margin = 20;
+            return !(noteRect.right < trashRect.left - margin || 
+                     noteRect.left > trashRect.right + margin || 
+                     noteRect.bottom < trashRect.top - margin || 
+                     noteRect.top > trashRect.bottom + margin);
+        }
+
+        function checkTrashCollision(note) {
+            if (isOverTrash(note)) {
+                trashCan.classList.add('active');
+            } else {
+                trashCan.classList.remove('active');
+            }
+        }
+
+        function deleteNote(note) {
+            note.style.left = (trashCan.offsetLeft + 15) + 'px';
+            note.style.top = (trashCan.offsetTop + 20) + 'px';
+            note.classList.add('deleted');
+            
+            note.addEventListener('transitionend', () => {
+                if (note.parentNode) note.remove();
+                trashCan.classList.add('full');
+            });
+        }
+
+        function dropNote(note) {
+            note.classList.add('falling');
+            note.addEventListener('transitionend', () => {
+                if (note.parentNode) note.remove();
+            });
+        }
+    });
+</script>
+
+</body>
+</html>
